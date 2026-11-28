@@ -553,7 +553,6 @@
             '<div class="project-modal-panel">' +
               '<button class="project-modal-close" type="button" aria-label="Close project details">&times;</button>' +
               '<div class="project-modal-hero">' +
-                '<img src="" alt="">' +
                 '<button class="pm-nav pm-prev" type="button" aria-label="Previous photo">&#10094;</button>' +
                 '<button class="pm-nav pm-next" type="button" aria-label="Next photo">&#10095;</button>' +
                 '<span class="pm-counter"></span>' +
@@ -620,11 +619,25 @@
      */
     function pmRender() {
         var list = pmPhotos();
-        var img = qs('.project-modal-hero img', pm);
-        var ph = list[pmIndex];
-        img.src = ph.src;
-        img.alt = ph.alt || '';
-        if (ph.w) { img.setAttribute('width', ph.w); img.setAttribute('height', ph.h); }
+        var heroEl = qs('.project-modal-hero', pm);
+        var img = heroEl ? qs('img', heroEl) : null;
+        if (!img && heroEl) {
+            img = document.createElement('img');
+            heroEl.insertBefore(img, heroEl.firstChild);
+        }
+        var ph = list[pmIndex] || {};
+        if (img) {
+            img.src = ph.src || '';
+            var projectTitle = (projects[pmKey] && projects[pmKey].title) ? projects[pmKey].title.trim() : '';
+            img.alt = (ph.alt && ph.alt.trim()) ? ph.alt.trim() : (projectTitle || 'Project photo');
+            if (ph.w) {
+                img.setAttribute('width', ph.w);
+                img.setAttribute('height', ph.h);
+            } else {
+                img.removeAttribute('width');
+                img.removeAttribute('height');
+            }
+        }
         qs('.pm-counter', pm).textContent = list.length > 1
             ? (pmIndex + 1) + ' / ' + list.length : '';
         var multi = list.length > 1;
@@ -915,7 +928,6 @@
         buildProjectIndex();
         buildFilterBar();
         wireProjectCards();
-        buildProjectModal();
         handleUrlProjectParam();
         wireWashModal();
         wireContactCards();
