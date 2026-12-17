@@ -135,8 +135,8 @@ import * as THREE from './vendor/three.module.min.js';
         s2l: function (g) {
             paper(g, 'left'); eyebrow(g, 'Our impact', 170 * S);
             var y = title(g, 'Service,', 'in numbers.', 270 * S) + 70 * S;
-            g.font = font(600, 26); g.fillStyle = MUTED; g.fillText('Since 12th October 2023 · figures as of October 2026', 90 * S, y); y += 60 * S;
-            [['105', 'Projects'], ['2,277', 'Beneficiaries'], ['1,522', 'Service hours'], ['13', 'Active members']].forEach(function (s, i) {
+            g.font = font(600, 26); g.fillStyle = MUTED; g.fillText('Since 12th October 2023 · Impact figures as of December 2026', 90 * S, y); y += 60 * S;
+            [['107', 'Projects'], ['2,353', 'Beneficiaries'], ['1,636', 'Service hours'], ['13', 'Active members']].forEach(function (s, i) {
                 var x = 90 * S + (i % 2) * (PW / 2 - 70 * S), yy = y + Math.floor(i / 2) * 250 * S;
                 g.fillStyle = 'rgba(4,120,87,0.08)'; g.fillRect(x, yy, PW / 2 - 110 * S, 210 * S);
                 g.font = font(800, 92); g.fillStyle = GREEN; g.fillText(s[0], x + 30 * S, yy + 120 * S);

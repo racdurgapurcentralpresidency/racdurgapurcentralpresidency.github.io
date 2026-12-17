@@ -347,6 +347,9 @@
         var awardsBox = document.getElementById('mpmAwardsBox');
         var awardsContainer = document.getElementById('mpmAwards');
 
+        var recordedHoursBox = document.getElementById('mpmRecordedHoursBox');
+        var recordedHoursContainer = document.getElementById('mpmRecordedHours');
+
         // Pie Chart elements
         var pieContainer = document.getElementById('mpmPieContainer');
         var donutSegmentsEl = document.getElementById('mpmDonutSegments');
@@ -515,6 +518,7 @@
             var since = decodeHtml(card.getAttribute('data-since') || '—');
             var pastRolesStr = card.getAttribute('data-past-roles') || '';
             var awardsStr = card.getAttribute('data-awards') || '';
+            var recordedHoursStr = decodeHtml(card.getAttribute('data-recorded-hours') || '');
             var joinDateAttr = card.getAttribute('data-join-date');
 
             // Category classification
@@ -654,6 +658,24 @@
                     });
                 } else {
                     awardsBox.style.display = 'none';
+                }
+            }
+
+            // 6b. Recorded Project Service Hours (RY 2026-27; shown only when explicitly recorded)
+            if (recordedHoursBox && recordedHoursContainer) {
+                var hoursItems = recordedHoursStr.trim() ? recordedHoursStr.split('|').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+                if (hoursItems.length > 0) {
+                    recordedHoursBox.style.display = '';
+                    recordedHoursContainer.innerHTML = '';
+                    hoursItems.forEach(function (item, idx) {
+                        var pill = document.createElement('span');
+                        pill.className = idx === 0 ? 'mpm-pill mpm-pill-award' : 'mpm-pill mpm-pill-role';
+                        pill.textContent = item;
+                        recordedHoursContainer.appendChild(pill);
+                    });
+                } else {
+                    recordedHoursContainer.innerHTML = '';
+                    recordedHoursBox.style.display = 'none';
                 }
             }
 

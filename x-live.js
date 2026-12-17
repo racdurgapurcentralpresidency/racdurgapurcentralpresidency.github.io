@@ -19,9 +19,7 @@
 
     // Club Charter Date & Upcoming Events Schedule
     var CHARTER = new Date('2023-10-12T00:00:00+05:30');
-    var EVENTS = [
-        { name: 'Saksham prosthetic camp', start: '2026-12-04', end: '2026-12-06', href: 'our-work.html#events' }
-    ];
+    var EVENTS = [];
 
     var root = document.documentElement;
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

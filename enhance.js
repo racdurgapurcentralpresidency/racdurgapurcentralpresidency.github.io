@@ -431,6 +431,19 @@
             { src: 'images/gallery/2026-27/saradiya-sangam-1.jpeg', alt: "Saradiya Sangam", w: 1280, h: 960 },
             { src: 'images/gallery/2026-27/saradiya-sangam-2.jpeg', alt: "Saradiya Sangam", w: 1280, h: 960 },
             { src: 'images/gallery/2026-27/saradiya-sangam-3.jpeg', alt: "Saradiya Sangam", w: 1152, h: 864 }
+        ],
+        'saksham': [
+            { src: 'images/gallery/2026-27/saksham-inauguration.webp', alt: "Day 1 inauguration and press conference on stage in front of the Saksham camp banner", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/saksham-venue.webp', alt: "Saksham Free Prosthetic Hand and Leg Camp information standee at the Anand Amusement Park venue entrance in Durgapur", w: 1599, h: 899 },
+            { src: 'images/gallery/2026-27/saksham-mould-making.webp', alt: "Technical team casting plaster moulds and taking measurements for prosthetic limbs on Day 1", w: 960, h: 1280 },
+            { src: 'images/gallery/2026-27/saksham-day2-press-conference.webp', alt: "Day 2 press conference with Rotary District Secretary Rtn. Arindam Dutta speaking alongside organising Rotary leaders", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/saksham-beneficiaries.webp', alt: "Prosthetic leg recipients standing beside the SBI Foundation, SBI Mutual Fund and Mahavir Seva Sadan backdrop with camp supporters", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/saksham-day3-mla-laakshman-ghorui.webp', alt: "Day 3 press conference attended by Durgapur Paschim MLA Laakshman Chandra Ghorui on the Saksham stage", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/saksham-day3-media-interaction.webp', alt: "Durgapur Paschim MLA Laakshman Chandra Ghorui speaking with local media during Day 3 of the Saksham camp", w: 1200, h: 1600 },
+            { src: 'images/gallery/2026-27/saksham-day3-mla-chandra-sekhar-banerjee.webp', alt: "Day 3 press conference with Durgapur Purba MLA Chandra Sekhar Banerjee and District Chair Rtn. Subir Roy", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/saksham-prosthetic-fitting.webp', alt: "Prosthetic limb assembly and patient fitting session underway at the Durgapur camp", w: 1600, h: 900 },
+            { src: 'images/gallery/2026-27/saksham-press-coverage-sanmarg.webp', alt: "Sanmarg Hindi newspaper coverage reporting on the three-day Saksham prosthetic camp in Durgapur", w: 1600, h: 980 },
+            { src: 'images/gallery/2026-27/saksham-press-coverage-rozana-times.webp', alt: "Rozana Times newspaper coverage highlighting the Saksham prosthetic rehabilitation camp and organisers", w: 623, h: 422 }
         ]
     };
 
@@ -455,6 +468,8 @@
                 ? photos[k]
                 : [{ src: img.getAttribute('src'), alt: img.alt || '', w: null, h: null }];
 
+            var extraTpl = qs('.project-modal-extra', card);
+
             projects[k] = {
                 card: card,
                 title: (qs('h3', card) || {}).textContent || '',
@@ -463,6 +478,7 @@
                 tag: tagEl ? tagEl.textContent.trim() : '',
                 tagClass: tagEl ? tagEl.className : 'project-tag',
                 body: (qs('.project-content p', card) || {}).textContent || '',
+                extraHtml: extraTpl ? extraTpl.innerHTML.trim() : '',
                 hero: img.getAttribute('src'),
                 photos: pList
             };
@@ -561,6 +577,7 @@
                 '<div class="project-modal-meta"><span class="pm-date"></span><span class="pm-avenue"></span></div>' +
                 '<h3 class="pm-title"></h3>' +
                 '<p class="pm-desc"></p>' +
+                '<div class="pm-details" hidden></div>' +
                 '<span class="pm-tag"></span>' +
               '</div>' +
             '</div>';
@@ -667,7 +684,21 @@
         pmIndex = 0;
 
         qs('.pm-title', pm).textContent = p.title.trim();
-        qs('.pm-desc', pm).textContent = p.body.trim();
+        var descEl = qs('.pm-desc', pm);
+        var detailsEl = qs('.pm-details', pm);
+        if (p.extraHtml && detailsEl) {
+            descEl.textContent = '';
+            descEl.style.display = 'none';
+            detailsEl.innerHTML = p.extraHtml;
+            detailsEl.hidden = false;
+        } else {
+            descEl.textContent = p.body.trim();
+            descEl.style.display = '';
+            if (detailsEl) {
+                detailsEl.innerHTML = '';
+                detailsEl.hidden = true;
+            }
+        }
         qs('.pm-date', pm).textContent = p.date;
         qs('.pm-avenue', pm).textContent = p.avenue;
         var tag = qs('.pm-tag', pm);

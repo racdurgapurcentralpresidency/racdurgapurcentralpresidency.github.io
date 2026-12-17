@@ -6367,6 +6367,38 @@ html.racdcp-fast-boot .site-preloader {
     font-size: 0.97rem;
 }
 
+.pm-details {
+    margin: 0 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pm-section-title {
+    margin: 0 0 6px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--emerald-text);
+}
+
+.pm-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.pm-list li + li {
+    margin-top: 4px;
+}
+
+.pm-list strong {
+    color: var(--navy);
+}
+
 .pm-gallery-link {
     display: inline-block;
     margin-top: 20px;
@@ -9912,6 +9944,18 @@ html.theme-transitioning *::after {
 
 [data-theme="dark"] .project-modal-body p {
     color: #9cb3a7 !important;
+}
+
+[data-theme="dark"] .project-modal-body .pm-section-title {
+    color: #34d399 !important;
+}
+
+[data-theme="dark"] .project-modal-body .pm-list {
+    color: #9cb3a7 !important;
+}
+
+[data-theme="dark"] .project-modal-body .pm-list strong {
+    color: #f0fbf5 !important;
 }
 
 [data-theme="dark"] .project-modal-meta .pm-date {
