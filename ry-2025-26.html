@@ -2858,7 +2858,6 @@
                 </button>
 
                 <div class="archive-lightbox-image-wrap">
-                    <img src="" alt="" id="archiveLightboxImage" class="archive-lightbox-img">
                 </div>
 
                 <button type="button" class="archive-lightbox-nav next" id="archiveLightboxNext" aria-label="Next photo">
@@ -3177,7 +3176,8 @@
             var closeBtn = document.getElementById('archiveLightboxClose');
             var prevBtn = document.getElementById('archiveLightboxPrev');
             var nextBtn = document.getElementById('archiveLightboxNext');
-            var imgEl = document.getElementById('archiveLightboxImage');
+            var imgContainer = lightbox ? lightbox.querySelector('.archive-lightbox-image-wrap') : null;
+            var imgEl = null;
             var titleEl = document.getElementById('archiveLightboxTitle');
             var metaEl = document.getElementById('archiveLightboxMeta');
             var badgeEl = document.getElementById('archiveLightboxBadge');
@@ -3187,11 +3187,25 @@
             var currentEvent = null;
             var currentPhotoIdx = 0;
             var touchStartX = 0;
+            var lastFocusedEl = null;
+            var closeTimer = null;
+            var loadToken = 0;
+            var focusToken = 0;
+            var focusRaf = 0;
 
             function openLightbox(eventKey) {
                 var data = EVENT_GALLERIES[eventKey];
                 if (!data || !data.photos || data.photos.length === 0) return;
 
+                if (closeTimer) {
+                    clearTimeout(closeTimer);
+                    closeTimer = null;
+                }
+                if (focusRaf) {
+                    cancelAnimationFrame(focusRaf);
+                    focusRaf = 0;
+                }
+                lastFocusedEl = document.activeElement;
                 currentEvent = data;
                 currentPhotoIdx = 0;
 
@@ -3230,23 +3244,61 @@
                 lightbox.removeAttribute('hidden');
                 // Force reflow
                 void lightbox.offsetWidth;
+                lightbox.style.transition = 'opacity 0.3s ease, visibility 0s';
                 lightbox.classList.add('active');
                 document.body.classList.add('archive-lightbox-open');
 
                 setPhoto(0);
-                if (closeBtn) closeBtn.focus();
+                var openFocusToken = ++focusToken;
+                if (closeBtn) {
+                    if (getComputedStyle(closeBtn).visibility === 'visible') {
+                        closeBtn.focus();
+                    } else {
+                        focusRaf = requestAnimationFrame(function () {
+                            if (openFocusToken !== focusToken || !lightbox.classList.contains('active')) return;
+                            focusRaf = requestAnimationFrame(function () {
+                                focusRaf = 0;
+                                if (openFocusToken !== focusToken || !lightbox.classList.contains('active')) return;
+                                lightbox.style.visibility = 'visible';
+                                closeBtn.style.transition = 'none';
+                                closeBtn.style.visibility = 'visible';
+                                void closeBtn.offsetWidth;
+                                closeBtn.style.transition = '';
+                                closeBtn.focus();
+                            });
+                        });
+                    }
+                }
             }
 
             function setPhoto(idx) {
                 if (!currentEvent || !currentEvent.photos.length) return;
                 currentPhotoIdx = (idx + currentEvent.photos.length) % currentEvent.photos.length;
                 var src = currentEvent.photos[currentPhotoIdx];
+                var altText = currentEvent.title + ' - Photo ' + (currentPhotoIdx + 1);
+                var token = ++loadToken;
 
-                imgEl.classList.add('loading');
+                if (!imgEl && imgContainer) {
+                    imgEl = document.createElement('img');
+                    imgEl.id = 'archiveLightboxImage';
+                    imgEl.className = 'archive-lightbox-img';
+                    imgEl.src = src;
+                    imgEl.alt = altText;
+                    imgContainer.appendChild(imgEl);
+                }
+
+                if (imgEl) {
+                    imgEl.classList.add('loading');
+                }
                 var temp = new Image();
                 temp.onload = function () {
+                    if (token !== loadToken || !lightbox.classList.contains('active') || !imgEl) return;
                     imgEl.src = src;
-                    imgEl.alt = currentEvent.title + ' - Photo ' + (currentPhotoIdx + 1);
+                    imgEl.alt = altText;
+                    imgEl.classList.remove('loading');
+                };
+                temp.onerror = function () {
+                    if (token !== loadToken || !imgEl) return;
                     imgEl.classList.remove('loading');
                 };
                 temp.src = src;
@@ -3266,11 +3318,30 @@
             }
 
             function closeLightbox() {
+                loadToken++;
+                focusToken++;
+                if (focusRaf) {
+                    cancelAnimationFrame(focusRaf);
+                    focusRaf = 0;
+                }
+                lightbox.style.transition = '';
+                lightbox.style.visibility = '';
+                if (closeBtn) closeBtn.style.visibility = '';
                 lightbox.classList.remove('active');
                 document.body.classList.remove('archive-lightbox-open');
-                setTimeout(function () {
+                if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+                    lastFocusedEl.focus();
+                }
+                lastFocusedEl = null;
+                if (closeTimer) clearTimeout(closeTimer);
+                closeTimer = setTimeout(function () {
+                    closeTimer = null;
+                    if (lightbox.classList.contains('active')) return;
                     lightbox.setAttribute('hidden', '');
-                    imgEl.src = '';
+                    if (imgEl && imgEl.parentNode) {
+                        imgEl.parentNode.removeChild(imgEl);
+                    }
+                    imgEl = null;
                 }, 300);
             }
 
@@ -3314,6 +3385,28 @@
                     prevPhoto();
                 } else if (e.key === 'ArrowRight') {
                     nextPhoto();
+                } else if (e.key === 'Tab') {
+                    var focusables = Array.prototype.slice.call(
+                        lightbox.querySelectorAll('button:not([disabled]):not(.disabled):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), area[href]:not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])')
+                    ).filter(function (el) {
+                        return !el.disabled && !el.hasAttribute('disabled') && !el.classList.contains('disabled') && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+                    });
+                    if (!focusables.length) {
+                        e.preventDefault();
+                        return;
+                    }
+                    var first = focusables[0];
+                    var last = focusables[focusables.length - 1];
+                    var inside = lightbox.contains(document.activeElement);
+                    if (e.shiftKey) {
+                        if (!inside || document.activeElement === first) {
+                            e.preventDefault();
+                            last.focus();
+                        }
+                    } else if (!inside || document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
                 }
             });
 
