@@ -337,6 +337,7 @@
     function keyOf(src) {
         return src.split('/').pop()
                   .replace(/\.[a-z0-9]+$/i, '')
+                  .replace(/(?:-\d+)?(?:-opt)?$/i, '')
                   .replace(/-\d+$/, '');
     }
 
@@ -399,24 +400,24 @@
             { src: 'images/gallery/2026-27/7-days-rotaract.jpeg', alt: "7 Days of Rotaract", w: 1600, h: 736 }
         ],
         'autism-workshop': [
-            { src: 'images/gallery/2026-27/autism-workshop-1.png', alt: "Workshop on Autism Spectrum Disorder", w: 1600, h: 900 },
-            { src: 'images/gallery/2026-27/autism-workshop-3.png', alt: "Workshop on Autism Spectrum Disorder", w: 1600, h: 900 }
+            { src: 'images/gallery/2026-27/autism-workshop-1.webp', alt: "Workshop on Autism Spectrum Disorder", w: 1600, h: 900 },
+            { src: 'images/gallery/2026-27/autism-workshop-3.webp', alt: "Workshop on Autism Spectrum Disorder", w: 1600, h: 900 }
         ],
         'food-distribution': [
             { src: 'images/gallery/2026-27/food-distribution.jpeg', alt: "Food Distribution Drive", w: 720, h: 1267 }
         ],
         'drr-visit': [
             { src: 'images/gallery/2026-27/drr-visit-1.jpeg', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 },
-            { src: 'images/gallery/2026-27/drr-visit-2.jpeg', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 },
-            { src: 'images/gallery/2026-27/drr-visit-3.jpeg', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 },
-            { src: 'images/gallery/2026-27/drr-visit-4.jpeg', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 }
+            { src: 'images/gallery/2026-27/drr-visit-2-opt.webp', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/drr-visit-3-opt.webp', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 },
+            { src: 'images/gallery/2026-27/drr-visit-4-opt.webp', alt: "DRR Connect - Official Club Visit", w: 1600, h: 1200 }
         ],
         'zonal-cricket': [
             { src: 'images/gallery/2026-27/zonal-cricket-1.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 1500, h: 1125 },
-            { src: 'images/gallery/2026-27/zonal-cricket-2.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 1280, h: 960 },
+            { src: 'images/gallery/2026-27/zonal-cricket-2-opt.webp', alt: "Zone 1 Zonal Cricket Tournament", w: 1280, h: 960 },
             { src: 'images/gallery/2026-27/zonal-cricket-3.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 1600, h: 1200 },
-            { src: 'images/gallery/2026-27/zonal-cricket-4.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 960, h: 1280 },
-            { src: 'images/gallery/2026-27/zonal-cricket-5.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 1280, h: 960 },
+            { src: 'images/gallery/2026-27/zonal-cricket-4-opt.webp', alt: "Zone 1 Zonal Cricket Tournament", w: 960, h: 1280 },
+            { src: 'images/gallery/2026-27/zonal-cricket-5-opt.webp', alt: "Zone 1 Zonal Cricket Tournament", w: 1280, h: 960 },
             { src: 'images/gallery/2026-27/zonal-cricket-6.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 780, h: 1040 },
             { src: 'images/gallery/2026-27/zonal-cricket-7.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 780, h: 1040 },
             { src: 'images/gallery/2026-27/zonal-cricket-8.jpeg', alt: "Zone 1 Zonal Cricket Tournament", w: 1280, h: 960 }
@@ -456,7 +457,7 @@
         qsa('.project-card').forEach(function (card) {
             var img = qs('.project-image img', card);
             if (!img) { return; }
-            var k = keyOf(img.getAttribute('src'));
+            var k = (card.getAttribute('data-project') || '').trim() || keyOf(img.getAttribute('src'));
             var metas = qsa('.project-meta span', card);
             var avenue = metas.length > 1 ? metas[1].textContent.trim() : '';
             var tagEl = qs('.project-tag', card);
