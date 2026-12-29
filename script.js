@@ -787,7 +787,8 @@ if (achievementImages.length > 0) {
             content.appendChild(achievementLightboxImage);
         }
 
-        achievementLightboxImage.src = image.src;
+        const fullSrc = image.getAttribute("data-full") || image.getAttribute("src") || image.src;
+        achievementLightboxImage.src = fullSrc;
         achievementLightboxImage.alt = image.alt || "Award certificate";
 
         achievementLightbox.classList.add("active");
