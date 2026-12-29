@@ -27,7 +27,14 @@
         var img = banner && banner.querySelector('img');
         var title = card.querySelector('.archive-event-title');
         var date = card.querySelector('.archive-event-meta-item.date span:last-child');
-        return img ? { banner: banner, src: img.getAttribute('src'), title: title ? title.textContent.trim() : '', date: date ? date.textContent.trim() : '' } : null;
+        return img ? {
+            banner: banner,
+            src: img.currentSrc || img.getAttribute('src'),
+            w: img.getAttribute('width') || (img.naturalWidth ? String(img.naturalWidth) : ''),
+            h: img.getAttribute('height') || (img.naturalHeight ? String(img.naturalHeight) : ''),
+            title: title ? title.textContent.trim() : '',
+            date: date ? date.textContent.trim() : ''
+        } : null;
     }).filter(Boolean);
 
     // ------------------------------------------------------------------------
@@ -50,7 +57,8 @@
         b.type = 'button';
         b.className = 'x-wall-tile';
         b.setAttribute('aria-label', 'Open photos: ' + it.title);
-        b.innerHTML = '<img src="' + it.src + '" alt="" loading="lazy" decoding="async">' +
+        var dims = (it.w && it.h) ? (' width="' + it.w + '" height="' + it.h + '"') : '';
+        b.innerHTML = '<img src="' + it.src + '"' + dims + ' alt="" loading="lazy" decoding="async">' +
             '<span class="x-wall-cap"><strong>' + it.title + '</strong><small>' + it.date + '</small></span>';
         // Clicking any photo triggers a click on the original event banner to open its gallery modal
         b.addEventListener('click', function () { it.banner.click(); });

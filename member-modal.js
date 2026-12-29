@@ -316,7 +316,9 @@
         var backdrop = document.getElementById('mpmBackdrop');
         var closeBtn = document.getElementById('mpmCloseBtn');
 
+        var avatarWrapperEl = modal.querySelector('.mpm-avatar-wrapper');
         var avatarEl = document.getElementById('mpmAvatar');
+        var avatarClearTimer = null;
         var badgeEl = document.getElementById('mpmBadge');
         var nameEl = document.getElementById('mpmName');
         var roleEl = document.getElementById('mpmRole');
@@ -566,15 +568,65 @@
                 }
             }
 
-            // Avatar image
+            // Avatar image (lazily created inside .mpm-avatar-wrapper on open)
+            if (avatarClearTimer) {
+                clearTimeout(avatarClearTimer);
+                avatarClearTimer = null;
+            }
             var img = card.querySelector('img');
-            var avatarSrc = img ? img.src : '';
-            var avatarAlt = img ? img.alt : name;
+            var pictureEl = img && img.closest ? img.closest('picture') : null;
+            var webpSource = pictureEl ? pictureEl.querySelector('source[type="image/webp"][srcset]') : null;
+            var webpSrc = webpSource ? webpSource.getAttribute('srcset').split(',')[0].trim().split(/\s+/)[0] : '';
+            var avatarSrc = img ? (img.currentSrc || webpSrc || img.getAttribute('src') || img.src || '') : '';
+            var avatarAlt = (img && img.alt) ? img.alt : name;
 
             // 1. Populate Header
-            if (avatarEl) {
-                avatarEl.src = avatarSrc;
-                avatarEl.alt = avatarAlt;
+            if (avatarSrc) {
+                if (!avatarEl && avatarWrapperEl) {
+                    avatarEl = document.createElement('img');
+                    avatarEl.id = 'mpmAvatar';
+                    avatarEl.className = 'mpm-avatar';
+                    avatarEl.decoding = 'async';
+                    avatarEl.addEventListener('error', function () {
+                        if (avatarEl && avatarEl.parentNode) {
+                            avatarEl.parentNode.removeChild(avatarEl);
+                        }
+                        avatarEl = null;
+                        if (avatarWrapperEl) {
+                            avatarWrapperEl.style.display = 'none';
+                        }
+                    });
+                    avatarWrapperEl.insertBefore(avatarEl, avatarWrapperEl.firstChild);
+                }
+                if (avatarEl) {
+                    if (avatarEl.getAttribute('src') !== avatarSrc) {
+                        avatarEl.src = avatarSrc;
+                    }
+                    avatarEl.alt = avatarAlt;
+                    var wAttr = img && img.getAttribute('width');
+                    var hAttr = img && img.getAttribute('height');
+                    if (wAttr && hAttr) {
+                        avatarEl.setAttribute('width', wAttr);
+                        avatarEl.setAttribute('height', hAttr);
+                    } else if (img && img.naturalWidth && img.naturalHeight) {
+                        avatarEl.setAttribute('width', String(img.naturalWidth));
+                        avatarEl.setAttribute('height', String(img.naturalHeight));
+                    } else {
+                        avatarEl.removeAttribute('width');
+                        avatarEl.removeAttribute('height');
+                    }
+                }
+                if (avatarWrapperEl) {
+                    avatarWrapperEl.style.display = '';
+                }
+            } else {
+                if (avatarEl && avatarEl.parentNode) {
+                    avatarEl.parentNode.removeChild(avatarEl);
+                }
+                avatarEl = null;
+                if (avatarWrapperEl) {
+                    avatarWrapperEl.style.display = 'none';
+                }
             }
             if (badgeEl) badgeEl.textContent = badgeText;
             if (nameEl) nameEl.textContent = name;
@@ -712,6 +764,17 @@
             modal.classList.remove('active');
             modal.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('lightbox-open');
+
+            if (avatarClearTimer) {
+                clearTimeout(avatarClearTimer);
+            }
+            avatarClearTimer = setTimeout(function () {
+                if (!modal.classList.contains('active') && avatarEl && avatarEl.parentNode) {
+                    avatarEl.parentNode.removeChild(avatarEl);
+                    avatarEl = null;
+                }
+                avatarClearTimer = null;
+            }, 320);
 
             // Return focus to triggering card
             if (lastFocusedCard && typeof lastFocusedCard.focus === 'function') {
