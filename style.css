@@ -6808,6 +6808,15 @@ html.racdcp-fast-boot .site-preloader {
         content-visibility: auto;
         contain-intrinsic-size: 1px 400px;
     }
+
+    /* Prevent height jumps & scrollbar shifts on long recognition and archive sections */
+    .section.achievements-section,
+    .section.publications-section,
+    .section:has(#archiveEventsGrid),
+    .section.x-wall {
+        content-visibility: visible;
+        contain-intrinsic-size: auto none;
+    }
 }
 
 /* =========================================================
