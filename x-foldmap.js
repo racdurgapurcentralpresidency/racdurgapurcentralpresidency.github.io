@@ -18,14 +18,22 @@
 import * as THREE from './vendor/three.module.min.js';
 
 (function start() {
+    function removeOrphanMapDot() {
+        var dot = document.querySelector('#sectionMinimap .minimap-dot[data-section="map"]');
+        if (dot && dot.parentNode) {
+            dot.parentNode.removeChild(dot);
+            if (typeof window.__racRefreshMinimap === 'function') { window.__racRefreshMinimap(); }
+        }
+    }
+
     // Bail out safely if reduced motion is preferred or hardware-accelerated WebGL is unavailable
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { removeOrphanMapDot(); return; }
     var probe = document.createElement('canvas');
     var glOpts = { failIfMajorPerformanceCaveat: true };
-    if (!(probe.getContext('webgl2', glOpts) || probe.getContext('webgl', glOpts))) { return; }
+    if (!(probe.getContext('webgl2', glOpts) || probe.getContext('webgl', glOpts))) { removeOrphanMapDot(); return; }
 
     var main = document.querySelector('main');
-    if (!main) { return; }
+    if (!main) { removeOrphanMapDot(); return; }
     var isPhone = innerWidth < 760;
 
     // ------------------------------------------------------------------------
@@ -83,6 +91,7 @@ import * as THREE from './vendor/three.module.min.js';
 
     function sizeSection() { section.style.height = (innerHeight * (units + 1)) + 'px'; }
     sizeSection();
+    if (typeof window.__racRefreshMinimap === 'function') { window.__racRefreshMinimap(); }
 
     var booted = false;
     function scheduleBoot() {

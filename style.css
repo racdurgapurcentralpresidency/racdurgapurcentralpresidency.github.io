@@ -8447,9 +8447,11 @@ body.archive-lightbox-open {
 
 .stat-card-bar-fill {
     height: 100%;
-    width: 0%;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
     border-radius: 999px;
-    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .stat-card-bar-fill.community { background: linear-gradient(90deg, #10b981, #059669); }
@@ -11527,12 +11529,7 @@ html.low-spec * {
     .publications-shelf-section,
     .awards-hall-of-fame,
     .board-members-grid,
-    .team-directors-grid,
-    .archive-events-grid,
-    .gallery-grid,
-    .achievements-grid,
-    .publications-grid,
-    .people-grid {
+    .team-directors-grid {
         content-visibility: auto;
         contain-intrinsic-size: 1px 600px;
     }

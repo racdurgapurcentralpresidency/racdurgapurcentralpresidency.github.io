@@ -304,13 +304,14 @@
                 }, idx * 90);
             });
 
-            // Step 2: Animate horizontal progress bars inside the legend cards
+            // Step 2: Animate horizontal progress bars inside the legend cards via compositor scaleX
             cards.forEach(function (card, idx) {
                 var fill = card.querySelector('.stat-card-bar-fill');
                 var targetWidth = fill ? fill.getAttribute('data-target-width') : null;
                 if (fill && targetWidth) {
+                    var ratio = Math.max(0, Math.min(1, (parseFloat(targetWidth) || 0) / 100));
                     setTimeout(function () {
-                        fill.style.width = targetWidth;
+                        fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
                     }, 120 + idx * 80);
                 }
             });

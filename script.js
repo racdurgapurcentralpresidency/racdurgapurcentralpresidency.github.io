@@ -1215,35 +1215,46 @@ function initSectionMinimap() {
     const minimap = document.getElementById("sectionMinimap");
     if (!minimap) return;
 
-    const minimapDots = Array.from(minimap.querySelectorAll(".minimap-dot"));
-    if (!minimapDots.length) return;
+    let minimapDots = [];
+    let trackedItems = [];
+    let lastActiveItem = null;
 
-    // Collect all mapped target sections and cache their document offsets
-    const trackedItems = [];
-    minimapDots.forEach(function (dot) {
-        const targetId = dot.getAttribute("data-section");
-        const elem = document.getElementById(targetId);
-        if (elem) {
-            trackedItems.push({
-                id: targetId,
-                elem: elem,
-                dot: dot,
-                heading: elem.querySelector(".section-heading"),
-                top: 0
-            });
-        }
+    function rebuildTrackedItems() {
+        minimapDots = Array.from(minimap.querySelectorAll(".minimap-dot"));
+        trackedItems = [];
+        lastActiveItem = null;
 
-        // Smooth jump on click
-        dot.addEventListener("click", function (e) {
-            e.preventDefault();
-            const targetElem = document.getElementById(targetId);
-            if (targetElem) {
-                targetElem.scrollIntoView({ behavior: "smooth" });
-                minimapDots.forEach(function (d) { d.classList.remove("active"); });
-                dot.classList.add("active");
+        minimapDots.forEach(function (dot) {
+            const targetId = dot.getAttribute("data-section");
+            const elem = targetId ? document.getElementById(targetId) : null;
+            if (elem) {
+                trackedItems.push({
+                    id: targetId,
+                    elem: elem,
+                    dot: dot,
+                    heading: elem.querySelector(".section-heading"),
+                    top: 0
+                });
+            }
+
+            // Bind smooth jump on click once per dot
+            if (!dot.dataset.minimapBound) {
+                dot.dataset.minimapBound = "1";
+                dot.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    const targetElem = targetId ? document.getElementById(targetId) : null;
+                    if (targetElem) {
+                        targetElem.scrollIntoView({ behavior: "smooth" });
+                        minimapDots.forEach(function (d) { d.classList.remove("active"); });
+                        dot.classList.add("active");
+                    }
+                });
             }
         });
-    });
+
+        __racInvalidateLayoutCache();
+        updateActiveSection();
+    }
 
     function measureMinimapSections() {
         const y = window.scrollY || document.documentElement.scrollTop || 0;
@@ -1251,8 +1262,6 @@ function initSectionMinimap() {
             trackedItems[i].top = trackedItems[i].elem.getBoundingClientRect().top + y;
         }
     }
-
-    let lastActiveItem = null;
 
     /**
      * Determine which section is currently active using cached offsets (zero scroll-time layout reads)
@@ -1298,10 +1307,10 @@ function initSectionMinimap() {
         }
     }
 
+    window.__racRefreshMinimap = rebuildTrackedItems;
     __racResizeTasks.push(measureMinimapSections);
     __racScrollTasks.push(updateActiveSection);
-    measureMinimapSections();
-    updateActiveSection();
+    rebuildTrackedItems();
 }
 
 function startSectionMinimap() {
