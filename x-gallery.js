@@ -82,6 +82,13 @@
     // ------------------------------------------------------------------------
     // 3. ARRANGE TILES IN A 3D RING (DESKTOP) OR FLAT SWIPE ROW (MOBILE)
     // ------------------------------------------------------------------------
+    var secTop = 0, secSpan = 1;
+    function recomputeBounds() {
+        var r = section.getBoundingClientRect();
+        secTop = r.top + window.scrollY;
+        secSpan = Math.max(1, section.offsetHeight - innerHeight);
+    }
+
     function layout() {
         // Fallback to a standard horizontal scrollable row on phones or reduced-motion
         if (reduce || !wide.matches || document.documentElement.classList.contains('low-spec')) {
@@ -115,25 +122,31 @@
 
         // Give the section extra vertical height so the user can scroll through a full 360° spin
         section.style.height = (innerHeight * 3.2) + 'px';
+        recomputeBounds();
         update();
     }
 
     // ------------------------------------------------------------------------
-    // 4. SPIN THE 3D RING BASED ON SCROLL POSITION
+    // 4. SPIN THE 3D RING BASED ON SCROLL POSITION (Cached bounds, zero layout reads)
     // ------------------------------------------------------------------------
+    var lastTransform = '';
     function update() {
         ticking = false;
         if (!section.classList.contains('x-wall-on')) { return; }
-        var r = section.getBoundingClientRect();
-        var total = section.offsetHeight - innerHeight;
-        var p = total > 0 ? Math.max(0, Math.min(1, -r.top / total)) : 0;
-        // Rotate full 360 degrees over the pinned scroll distance, tilted slightly downward
-        ring.style.transform = 'translateZ(' + (-radius) + 'px) rotateX(-7deg) rotateY(' + (-p * 360).toFixed(2) + 'deg)';
+        var y = window.scrollY;
+        var p = Math.max(0, Math.min(1, (y - secTop) / secSpan));
+        // Skip redundant transform writes once settled at start or end while offscreen
+        var tr = 'translateZ(' + (-radius) + 'px) rotateX(-7deg) rotateY(' + (-p * 360).toFixed(2) + 'deg)';
+        if (tr !== lastTransform) {
+            lastTransform = tr;
+            ring.style.transform = tr;
+        }
     }
 
     window.addEventListener('scroll', function () {
         if (!ticking) { ticking = true; requestAnimationFrame(update); }
     }, { passive: true });
+    window.addEventListener('load', recomputeBounds, { once: true });
     window.addEventListener('resize', layout);
     if (wide.addEventListener) { wide.addEventListener('change', layout); }
     layout();

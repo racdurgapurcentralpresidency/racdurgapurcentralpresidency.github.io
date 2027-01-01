@@ -945,7 +945,42 @@
 
 
     /* ========================================================================
-       6. BOOT & INITIALIZATION
+       6. SEQUENTIAL IDLE IMAGE PRE-DECODE (Prevents cold-scroll decode stalls)
+       ======================================================================== */
+    function warmCardImages() {
+        if (navigator.connection && navigator.connection.saveData) { return; }
+        var lowRam = document.documentElement.classList.contains('low-spec') ||
+                     (navigator.deviceMemory && navigator.deviceMemory <= 4);
+        var imgs = qsa('.project-card img, .archive-event-banner img').filter(function (img) {
+            return img && !img.complete;
+        });
+        if (!imgs.length) { return; }
+
+        // Keep mobile / <=4GB devices lightweight (only warm first 4 upcoming images)
+        var queue = lowRam ? imgs.slice(0, 4) : imgs.slice(0, 20);
+        var idx = 0;
+
+        function next() {
+            if (idx >= queue.length) { return; }
+            var img = queue[idx++];
+            img.loading = 'eager';
+            var done = function () { setTimeout(next, lowRam ? 120 : 60); };
+            if (img.decode) {
+                img.decode().then(done, done);
+            } else {
+                done();
+            }
+        }
+
+        if (window.requestIdleCallback) {
+            window.requestIdleCallback(next, { timeout: 1500 });
+        } else {
+            setTimeout(next, 600);
+        }
+    }
+
+    /* ========================================================================
+       7. BOOT & INITIALIZATION
        ======================================================================== */
 
     function init() {
@@ -963,6 +998,7 @@
         handleUrlProjectParam();
         wireWashModal();
         wireContactCards();
+        warmCardImages();
 
         window.addEventListener('popstate', handleUrlProjectParam);
         window.addEventListener('hashchange', handleUrlProjectParam);

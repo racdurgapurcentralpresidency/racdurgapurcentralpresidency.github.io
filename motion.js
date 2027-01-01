@@ -124,9 +124,9 @@
        ======================================================================== */
 
     // Smooth Scroll Feel Tuning Parameters:
-    var MOMENTUM_EASE = 0.075; // Lower number = heavier, more luxurious glide
-    var WHEEL_GAIN = 0.9;      // Sensitivity scaling for mouse wheel notches
-    var WHEEL_MAX = 160;       // Max travel clamped per single wheel tick
+    var MOMENTUM_EASE = 0.11;  // Responsive yet calm, relaxed deceleration curve
+    var WHEEL_GAIN = 0.94;     // Gentle sensitivity scaling for mouse wheel notches
+    var WHEEL_MAX = 180;       // Max travel clamped per single wheel tick
 
     var items = [];            // Registry of all 3D cards tracked on the page
     var triggers = [];         // Geometry triggers (e.g. section titles, odometers)
@@ -559,6 +559,14 @@
         wake();
     }
 
+    function instantScrollTo(y) {
+        try {
+            window.scrollTo({ top: y, behavior: 'instant' });
+        } catch (e) {
+            window.scrollTo(0, y);
+        }
+    }
+
     // Interpolation step: Coast gently towards scroll target
     function momentumStep(dt) {
         if (!MOTION.momentum) { return; }
@@ -568,15 +576,19 @@
 
         if (syncFromActual()) { return; }
 
-        if (Math.abs(mm.target - mm.cur) < 0.03) {
-            mm.cur = mm.target;
+        if (Math.abs(mm.target - mm.cur) < 0.2) {
+            if (mm.cur !== mm.target) {
+                mm.cur = mm.target;
+                instantScrollTo(mm.cur);
+                mm.lastApplied = window.scrollY;
+            }
             return;
         }
 
         // Frame-rate normalized so 60Hz and 120Hz displays feel identically smooth
         var k = 1 - Math.pow(1 - MOMENTUM_EASE, dt / 16.67);
         mm.cur += (mm.target - mm.cur) * k;
-        window.scrollTo(0, mm.cur);
+        instantScrollTo(mm.cur);
         mm.lastApplied = window.scrollY;
         idleFrames = 0;
     }
@@ -596,7 +608,7 @@
         var t = mm.tween;
         var p = clamp((performance.now() - t.start) / t.dur, 0, 1);
         var v = t.from + (t.to - t.from) * easeInOutQuart(p);
-        window.scrollTo(0, v);
+        instantScrollTo(v);
         mm.cur = mm.target = v;
         mm.lastApplied = window.scrollY;
         idleFrames = 0;
@@ -691,6 +703,15 @@
        ======================================================================== */
 
     var chrome = {};
+    var cState = {};
+
+    function setChromeVar(el, prop, val) {
+        var key = prop + ':' + (el === chrome.orb2 ? '2' : '1');
+        if (cState[key] !== val) {
+            cState[key] = val;
+            el.style.setProperty(prop, val);
+        }
+    }
 
     function initChrome() {
         chrome.orb1 = document.querySelector('.ambient-orb-1');
@@ -704,29 +725,29 @@
     function updateChrome(y) {
         // Ambient background glowing orbs parallax
         if (chrome.orb1) {
-            chrome.orb1.style.setProperty('--my', (y * 0.10).toFixed(1) + 'px');
-            chrome.orb1.style.setProperty('--mx', (ptrNX * 18).toFixed(1) + 'px');
+            setChromeVar(chrome.orb1, '--my', (y * 0.10).toFixed(1) + 'px');
+            setChromeVar(chrome.orb1, '--mx', (ptrNX * 18).toFixed(1) + 'px');
         }
         if (chrome.orb2) {
-            chrome.orb2.style.setProperty('--my', (-y * 0.08).toFixed(1) + 'px');
-            chrome.orb2.style.setProperty('--mx', (-ptrNX * 22).toFixed(1) + 'px');
+            setChromeVar(chrome.orb2, '--my', (-y * 0.08).toFixed(1) + 'px');
+            setChromeVar(chrome.orb2, '--mx', (-ptrNX * 22).toFixed(1) + 'px');
         }
         // Rotate Rotary gear emblem in sync with scroll position
         if (chrome.gear) {
-            chrome.gear.style.setProperty('--wheel-rot', (y * 0.18).toFixed(1) + 'deg');
+            setChromeVar(chrome.gear, '--wheel-rot', (y * 0.18).toFixed(1) + 'deg');
         }
         // Lean circular scroll dial toward mouse cursor
         if (chrome.dial) {
-            chrome.dial.style.setProperty('--dry', (ptrNX * 12).toFixed(2) + 'deg');
-            chrome.dial.style.setProperty('--drx', clamp(-velocity * 1.1, -14, 14).toFixed(2) + 'deg');
+            setChromeVar(chrome.dial, '--dry', (ptrNX * 12).toFixed(2) + 'deg');
+            setChromeVar(chrome.dial, '--drx', clamp(-velocity * 1.1, -14, 14).toFixed(2) + 'deg');
         }
         // Section minimap 3D tilt
         if (chrome.minimap) {
-            chrome.minimap.style.setProperty('--mmry', (ptrNX * -8).toFixed(2) + 'deg');
-            chrome.minimap.style.setProperty('--mmz', clamp(Math.abs(velocity) * 1.6, 0, 22).toFixed(1) + 'px');
+            setChromeVar(chrome.minimap, '--mmry', (ptrNX * -8).toFixed(2) + 'deg');
+            setChromeVar(chrome.minimap, '--mmz', clamp(Math.abs(velocity) * 1.6, 0, 22).toFixed(1) + 'px');
         }
         if (chrome.notif) {
-            chrome.notif.style.setProperty('--nry', (ptrNX * 14).toFixed(2) + 'deg');
+            setChromeVar(chrome.notif, '--nry', (ptrNX * 14).toFixed(2) + 'deg');
         }
     }
 
@@ -1117,7 +1138,22 @@
         var cards = Array.prototype.slice.call(grid.querySelectorAll('.project-card'));
         cards.forEach(function (c) { if (c.__mo) { c.__mo.sceneOwned = true; } });
 
+        var flyNEl = counter.querySelector('.fly-n');
+        var flyTEl = counter.querySelector('.fly-t');
         var visible = cards.slice();
+        var lastFlyN = '';
+        var lastFlyS = '';
+
+        function hideFlyCard(c) {
+            if (c.__flyVis === false) { return; }
+            c.__flyVis = false;
+            c.classList.remove('is-fly-vis');
+            c.style.opacity = '0';
+            c.style.pointerEvents = 'none';
+            c.style.visibility = 'hidden';
+            c.__flyOp = '0';
+            c.__flyPe = 'none';
+        }
 
         function recount() {
             visible = cards.filter(function (c) {
@@ -1125,7 +1161,10 @@
             });
             w.track.style.setProperty('--fly-h',
                 (window.innerHeight + visible.length * 260) + 'px');
-            counter.querySelector('.fly-t').textContent = ('0' + visible.length).slice(-2);
+            flyTEl.textContent = ('0' + visible.length).slice(-2);
+            cards.forEach(function (c) {
+                if (visible.indexOf(c) === -1) { hideFlyCard(c); }
+            });
             markGeomDirty();
         }
         recount();
@@ -1135,13 +1174,6 @@
             var n = visible.length;
             if (!n) { return; }
 
-            cards.forEach(function (c) {
-                if (visible.indexOf(c) === -1) {
-                    c.style.opacity = '0';
-                    c.style.pointerEvents = 'none';
-                }
-            });
-
             var head = 1.2 + p * (n + 0.48);
             var front = -1, frontD = 1e9;
 
@@ -1150,25 +1182,48 @@
                 var z = -2000 + local * 820; // 3D depth position along corridor
                 var op = clamp((z + 2000) / 700, 0, 1) * clamp((500 - z) / 300, 0, 1);
 
+                if (op <= 0.002) {
+                    hideFlyCard(c);
+                    return;
+                }
+
+                if (c.__flyVis !== true) {
+                    c.__flyVis = true;
+                    c.style.visibility = '';
+                    c.classList.add('is-fly-vis');
+                }
+
                 var side = (i % 2 ? 1 : -1);
                 var dist = clamp(-z / 2000, 0, 1);
                 var x = side * dist * 300;
                 var y = -dist * 46;
 
-                c.style.transform =
-                    'translate(-50%,-50%) translate3d(' + x.toFixed(1) + 'px,' +
-                    y.toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' +
-                    (-side * dist * 17).toFixed(1) + 'deg)';
-                c.style.opacity = op.toFixed(3);
-                c.style.zIndex = String(500 + Math.round(z / 8));
-                c.style.pointerEvents = op > 0.72 ? 'auto' : 'none';
+                var tr = 'translate(-50%,-50%) translate3d(' + x.toFixed(1) + 'px,' +
+                         y.toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' +
+                         (-side * dist * 17).toFixed(1) + 'deg)';
+                var opStr = op.toFixed(3);
+                var zStr = String(500 + Math.round(z / 8));
+                var peStr = op > 0.72 ? 'auto' : 'none';
+
+                if (tr !== c.__flyT) { c.style.transform = tr; c.__flyT = tr; }
+                if (opStr !== c.__flyOp) { c.style.opacity = opStr; c.__flyOp = opStr; }
+                if (zStr !== c.__flyZ) { c.style.zIndex = zStr; c.__flyZ = zStr; }
+                if (peStr !== c.__flyPe) { c.style.pointerEvents = peStr; c.__flyPe = peStr; }
 
                 var d = Math.abs(z - 200);
                 if (op > 0.5 && d < frontD) { frontD = d; front = i; }
             });
 
-            counter.querySelector('.fly-n').textContent = ('0' + clamp(front + 1, 1, n)).slice(-2);
-            counter.style.setProperty('--fly-p', (p * 100).toFixed(1) + '%');
+            var nextN = ('0' + clamp(front + 1, 1, n)).slice(-2);
+            if (nextN !== lastFlyN) {
+                lastFlyN = nextN;
+                flyNEl.textContent = nextN;
+            }
+            var nextS = p.toFixed(4);
+            if (nextS !== lastFlyS) {
+                lastFlyS = nextS;
+                counter.style.setProperty('--fly-s', nextS);
+            }
         });
     }
 

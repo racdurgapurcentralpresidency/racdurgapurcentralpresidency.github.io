@@ -76,7 +76,7 @@ html.x-vt-back::view-transition-new(root) {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (max-width: 1024px) {
     @view-transition {
         navigation: none;
     }

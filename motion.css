@@ -341,11 +341,9 @@ html.motion-on .odo-sep {
 }
 html.motion-on .ambient-orb-1 {
     animation: motionOrbFloat1 20s ease-in-out infinite alternate;
-    filter: blur(74px);
 }
 html.motion-on .ambient-orb-2 {
     animation: motionOrbFloat2 24s ease-in-out infinite alternate;
-    filter: blur(74px);
 }
 
 /* Back-to-Top Circular Dial (bottom right corner) */
@@ -518,8 +516,11 @@ html.fly-on .fly-stage .project-card {
     top: 50%;
     width: min(430px, 82vw);
     margin: 0;
-    will-change: transform, opacity;
     backface-visibility: hidden;
+}
+
+html.fly-on .fly-stage .project-card.is-fly-vis {
+    will-change: transform, opacity;
 }
 
 /* Project fly-through progress badge at the bottom of the screen */
@@ -553,8 +554,10 @@ html.fly-on .fly-counter .fly-bar {
 
 html.fly-on .fly-counter .fly-bar i {
     display: block;
+    width: 100%;
     height: 100%;
-    width: var(--fly-p, 0%);
+    transform-origin: left center;
+    transform: scaleX(var(--fly-s, 0));
     background: #34d399;
 }
 

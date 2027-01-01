@@ -548,27 +548,73 @@ if (footerYear) {
 
 const navbar = document.querySelector(".navbar");
 
-let navScrollTicking = false;
-window.addEventListener("scroll", function () {
-    if (!navbar || navScrollTicking) {
-        return;
+// Unified single-rAF scroll coordinator & cached document layout metrics (zero forced layouts)
+const __racScrollTasks = [];
+const __racResizeTasks = [];
+let __racScrollRaf = 0;
+let __racResizeRaf = 0;
+let __racDocScrollSpan = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+function __racInvalidateLayoutCache() {
+    __racDocScrollSpan = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    for (let i = 0; i < __racResizeTasks.length; i++) {
+        __racResizeTasks[i]();
     }
-    navScrollTicking = true;
-    requestAnimationFrame(function () {
-        const isScrolled = window.scrollY > 20;
-        if (window.MOTION3D && window.MOTION3D.enabled) {
-            navbar.classList.toggle("is-scrolled", isScrolled);
-        } else {
-            navbar.classList.toggle("is-scrolled", isScrolled);
-            if (!isScrolled) {
-                navbar.style.boxShadow = "none";
-            } else {
-                navbar.style.boxShadow = "0 8px 25px rgba(0, 0, 0, 0.08)";
-            }
-        }
-        navScrollTicking = false;
-    });
+}
+
+function __racRunScrollTasks() {
+    __racScrollRaf = 0;
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    const vh = window.innerHeight || 800;
+    const docSpan = __racDocScrollSpan;
+    for (let i = 0; i < __racScrollTasks.length; i++) {
+        __racScrollTasks[i](y, vh, docSpan);
+    }
+}
+
+function __racScheduleScrollTasks() {
+    if (!__racScrollRaf) {
+        __racScrollRaf = requestAnimationFrame(__racRunScrollTasks);
+    }
+}
+
+window.addEventListener("scroll", __racScheduleScrollTasks, { passive: true });
+window.addEventListener("resize", function () {
+    if (!__racResizeRaf) {
+        __racResizeRaf = requestAnimationFrame(function () {
+            __racResizeRaf = 0;
+            __racInvalidateLayoutCache();
+            __racRunScrollTasks();
+        });
+    }
 }, { passive: true });
+window.addEventListener("load", function () {
+    __racInvalidateLayoutCache();
+    __racRunScrollTasks();
+}, { once: true });
+if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+        __racInvalidateLayoutCache();
+        __racRunScrollTasks();
+    });
+}
+if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+        __racInvalidateLayoutCache();
+    }).observe(document.documentElement);
+}
+
+let lastNavScrolled = null;
+__racScrollTasks.push(function (scrollY) {
+    if (!navbar) return;
+    const isScrolled = scrollY > 20;
+    if (isScrolled === lastNavScrolled) return;
+    lastNavScrolled = isScrolled;
+    navbar.classList.toggle("is-scrolled", isScrolled);
+    if (!(window.MOTION3D && window.MOTION3D.enabled)) {
+        navbar.style.boxShadow = isScrolled ? "0 8px 25px rgba(0, 0, 0, 0.08)" : "none";
+    }
+});
 
 
 // ============================================================================
@@ -970,14 +1016,26 @@ const orb2 = document.querySelector(".ambient-orb-2");
 let scrollTopDial = document.getElementById("scrollTopDial");
 let dialProgressCircle = document.getElementById("dialProgressCircle");
 
-function updateScrollMetrics() {
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const scrollPercent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+let lastScaleStr = "";
+let lastDialVisible = null;
+let lastDashStr = "";
+let lastOrb1Transform = "";
+let lastOrb2Transform = "";
+const motion3dOn = !!(window.MOTION3D && window.MOTION3D.enabled);
+const desktopParallaxFallback = window.innerWidth > 768 && !motion3dOn && !document.documentElement.classList.contains("low-spec");
 
-    // Update top progress line
+function updateScrollMetrics(scrollTop, vh, docHeight) {
+    const y = typeof scrollTop === "number" ? scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+    const span = typeof docHeight === "number" ? docHeight : __racDocScrollSpan;
+    const ratio = span > 0 ? Math.min(Math.max(y / span, 0), 1) : 0;
+
+    // Update top progress line via transform: scaleX (zero layout flush)
     if (scrollProgressBar) {
-        scrollProgressBar.style.width = Math.min(Math.max(scrollPercent, 0), 100) + "%";
+        const scaleStr = ratio.toFixed(4);
+        if (scaleStr !== lastScaleStr) {
+            lastScaleStr = scaleStr;
+            scrollProgressBar.style.transform = `scaleX(${scaleStr})`;
+        }
     }
 
     // Circular scroll dial & Back to Top visibility
@@ -985,42 +1043,35 @@ function updateScrollMetrics() {
     if (!dialProgressCircle) dialProgressCircle = document.getElementById("dialProgressCircle");
 
     if (scrollTopDial && dialProgressCircle) {
-        // Show button only after scrolling past 250px
-        if (scrollTop > 250) {
-            scrollTopDial.classList.add("visible");
-        } else {
-            scrollTopDial.classList.remove("visible");
+        const showDial = y > 250;
+        if (showDial !== lastDialVisible) {
+            lastDialVisible = showDial;
+            scrollTopDial.classList.toggle("visible", showDial);
         }
 
         // SVG circle radius = 20, circumference = 2 * π * 20 ≈ 125.66px
         const circumference = 125.66;
-        const strokeOffset = circumference - (Math.min(Math.max(scrollPercent, 0), 100) / 100) * circumference;
-        dialProgressCircle.style.strokeDashoffset = strokeOffset;
+        const dashStr = (circumference - ratio * circumference).toFixed(1);
+        if (dashStr !== lastDashStr) {
+            lastDashStr = dashStr;
+            dialProgressCircle.style.strokeDashoffset = dashStr;
+        }
     }
 
-    // Ambient floating orbs parallax (desktop fallback)
-    if (window.innerWidth > 768 && !(window.MOTION3D && window.MOTION3D.enabled)) {
+    // Ambient floating orbs parallax (capable desktop fallback only)
+    if (desktopParallaxFallback) {
         if (orb1) {
-            orb1.style.transform = `translate3d(0, ${(scrollTop * 0.1).toFixed(1)}px, 0)`;
+            const t1 = `translate3d(0, ${(y * 0.1).toFixed(1)}px, 0)`;
+            if (t1 !== lastOrb1Transform) { lastOrb1Transform = t1; orb1.style.transform = t1; }
         }
         if (orb2) {
-            orb2.style.transform = `translate3d(0, ${(-scrollTop * 0.08).toFixed(1)}px, 0)`;
+            const t2 = `translate3d(0, ${(-y * 0.08).toFixed(1)}px, 0)`;
+            if (t2 !== lastOrb2Transform) { lastOrb2Transform = t2; orb2.style.transform = t2; }
         }
     }
 }
 
-// Throttled scroll listener using requestAnimationFrame for 60fps performance
-let scrollMetricsTicking = false;
-window.addEventListener("scroll", function () {
-    if (!scrollMetricsTicking) {
-        scrollMetricsTicking = true;
-        requestAnimationFrame(function () {
-            updateScrollMetrics();
-            scrollMetricsTicking = false;
-        });
-    }
-}, { passive: true });
-
+__racScrollTasks.push(updateScrollMetrics);
 updateScrollMetrics();
 
 // Bind smooth scroll-to-top action on click
@@ -1148,81 +1199,8 @@ if (document.readyState === "loading") {
 // ============================================================================
 
 (function initScrollVelocityPhysics() {
-    if (window.MOTION3D && window.MOTION3D.enabled) { return; } // motion.js owns velocity physics
-    const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isLowEnd = isReducedMotion ||
-                     (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
-                     (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-                     window.innerWidth < 1024;
-    if (isLowEnd) {
-        return;
-    }
-
-    let lastScrollY = window.scrollY;
-    let lastTime = performance.now();
-    let scrollVelocity = 0;
-    let velocityDecayTimer = null;
-    let isApplyingPhysics = false;
-
-    const tiltableCards = document.querySelectorAll(
-        ".project-card, .board-card, .achievement-card, .publication-card"
-    );
-
-    function applyVelocityPitch() {
-        if (tiltableCards.length === 0) return;
-        const pitchAngle = Math.max(Math.min(scrollVelocity * 0.22, 3), -3);
-
-        tiltableCards.forEach(function (card) {
-            if (card.dataset.hovered === "true") return; // Don't override hovered cards
-            const rect = card.getBoundingClientRect();
-            if (rect.top < window.innerHeight && rect.bottom > 0) {
-                card.style.transform = `perspective(1000px) rotateX(${pitchAngle.toFixed(2)}deg)`;
-            }
-        });
-    }
-
-    function decayVelocity() {
-        scrollVelocity *= 0.85; // Coast to a stop
-
-        if (Math.abs(scrollVelocity) > 0.15) {
-            applyVelocityPitch();
-            requestAnimationFrame(decayVelocity);
-        } else {
-            scrollVelocity = 0;
-            isApplyingPhysics = false;
-            document.body.classList.remove("scroll-velocity-active");
-
-            tiltableCards.forEach(function (card) {
-                if (card.dataset.hovered !== "true") {
-                    card.style.transform = "";
-                }
-            });
-        }
-    }
-
-    window.addEventListener("scroll", function () {
-        const now = performance.now();
-        const currentScrollY = window.scrollY;
-        const deltaY = currentScrollY - lastScrollY;
-        const deltaTime = Math.max(now - lastTime, 10);
-
-        const instantVelocity = (deltaY / deltaTime) * 12;
-        scrollVelocity = scrollVelocity * 0.4 + instantVelocity * 0.6;
-
-        lastScrollY = currentScrollY;
-        lastTime = now;
-
-        if (Math.abs(scrollVelocity) > 0.5 && !isApplyingPhysics) {
-            isApplyingPhysics = true;
-            document.body.classList.add("scroll-velocity-active");
-            requestAnimationFrame(applyVelocityPitch);
-        }
-
-        clearTimeout(velocityDecayTimer);
-        velocityDecayTimer = setTimeout(function () {
-            requestAnimationFrame(decayVelocity);
-        }, 60);
-    }, { passive: true });
+    // Keep scrolling purely on native compositor or motion.js unified loop without fallback getBoundingClientRect loops
+    return;
 })();
 
 
@@ -1240,7 +1218,7 @@ function initSectionMinimap() {
     const minimapDots = Array.from(minimap.querySelectorAll(".minimap-dot"));
     if (!minimapDots.length) return;
 
-    // Collect all mapped target sections
+    // Collect all mapped target sections and cache their document offsets
     const trackedItems = [];
     minimapDots.forEach(function (dot) {
         const targetId = dot.getAttribute("data-section");
@@ -1250,7 +1228,8 @@ function initSectionMinimap() {
                 id: targetId,
                 elem: elem,
                 dot: dot,
-                heading: elem.querySelector(".section-heading")
+                heading: elem.querySelector(".section-heading"),
+                top: 0
             });
         }
 
@@ -1266,80 +1245,62 @@ function initSectionMinimap() {
         });
     });
 
+    function measureMinimapSections() {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        for (let i = 0; i < trackedItems.length; i++) {
+            trackedItems[i].top = trackedItems[i].elem.getBoundingClientRect().top + y;
+        }
+    }
+
+    let lastActiveItem = null;
+
     /**
-     * Determine which section is currently active based on scroll position
+     * Determine which section is currently active using cached offsets (zero scroll-time layout reads)
      */
-    function updateActiveSection() {
+    function updateActiveSection(scrollY, vh, docSpan) {
         if (!trackedItems.length) return;
         // On mobile and tablets, section minimap is hidden with display:none.
-        // Skip layout recalculations to guarantee 60fps scrolling on phones.
+        // Skip work to guarantee 60fps scrolling on phones.
         if (window.innerWidth <= 1024) return;
 
-        // Viewport trigger line (35% from the top of the viewport)
-        const triggerY = window.scrollY + window.innerHeight * 0.35;
-        const isNearBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 70);
+        const y = typeof scrollY === "number" ? scrollY : (window.scrollY || document.documentElement.scrollTop || 0);
+        const h = typeof vh === "number" ? vh : (window.innerHeight || 800);
+        const span = typeof docSpan === "number" ? docSpan : __racDocScrollSpan;
+        const triggerY = y + h * 0.35;
+        const isNearBottom = span > 0 && y >= (span - 70);
 
         let activeItem = trackedItems[0];
 
         if (isNearBottom) {
-            activeItem = trackedItems[trackedItems.length - 1]; // Bottom section when at page end
+            activeItem = trackedItems[trackedItems.length - 1];
         } else {
             for (let i = 0; i < trackedItems.length; i++) {
-                const item = trackedItems[i];
-                const rect = item.elem.getBoundingClientRect();
-                const sectionTop = rect.top + window.scrollY;
-
-                if (triggerY >= sectionTop - 15) {
-                    activeItem = item;
+                if (triggerY >= trackedItems[i].top - 15) {
+                    activeItem = trackedItems[i];
                 } else {
                     break;
                 }
             }
         }
 
-        // Apply active class to the corresponding dot
-        minimapDots.forEach(function (d) {
-            d.classList.remove("active");
-        });
+        if (activeItem === lastActiveItem) return;
+        lastActiveItem = activeItem;
 
-        if (activeItem && activeItem.dot) {
-            activeItem.dot.classList.add("active");
+        for (let i = 0; i < minimapDots.length; i++) {
+            minimapDots[i].classList.toggle("active", !!(activeItem && minimapDots[i] === activeItem.dot));
         }
 
-        // Update horizon lighting on section headings
-        trackedItems.forEach(function (item) {
+        for (let i = 0; i < trackedItems.length; i++) {
+            const item = trackedItems[i];
             if (item.heading) {
-                if (item === activeItem) {
-                    item.heading.classList.add("horizon-active");
-                } else {
-                    item.heading.classList.remove("horizon-active");
-                }
+                item.heading.classList.toggle("horizon-active", item === activeItem);
             }
-        });
+        }
     }
 
-    // Throttled real-time tracking on scroll
-    let minimapTicking = false;
-    window.addEventListener("scroll", function () {
-        if (!minimapTicking) {
-            minimapTicking = true;
-            requestAnimationFrame(function () {
-                updateActiveSection();
-                minimapTicking = false;
-            });
-        }
-    }, { passive: true });
-
-    window.addEventListener("resize", function () {
-        if (!minimapTicking) {
-            minimapTicking = true;
-            requestAnimationFrame(function () {
-                updateActiveSection();
-                minimapTicking = false;
-            });
-        }
-    }, { passive: true });
-
+    __racResizeTasks.push(measureMinimapSections);
+    __racScrollTasks.push(updateActiveSection);
+    measureMinimapSections();
     updateActiveSection();
 }
 
