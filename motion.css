@@ -32,17 +32,7 @@ html.motion-on {
 }
 
 /* 
- * 2. Offset anchor links:
- * When you click a link like "#about" or "#projects", this ensures the section
- * heading stops 94px below the top of the screen so it isn't hidden under
- * our fixed 78px navigation bar.
- */
-html.motion-on [id] {
-    scroll-margin-top: 94px;
-}
-
-/* 
- * 3. Prevent page layout shifting when popups open:
+ * 2. Prevent page layout shifting when popups open:
  * When a modal lightbox opens, the page scrollbar disappears. Adding this
  * custom padding variable (--sbw = scrollbar width) prevents the entire webpage
  * from abruptly jumping or shifting to the right.

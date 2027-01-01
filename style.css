@@ -44,6 +44,11 @@ html {
     scroll-behavior: smooth;
 }
 
+/* Offset hash/anchor targets immediately so fixed header clearance applies before JS runs */
+[id] {
+    scroll-margin-top: 94px;
+}
+
 /* Base Body Typography and Clean Canvas */
 body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -6790,7 +6795,7 @@ html.racdcp-fast-boot .site-preloader {
 
 /* Content visibility: Defer layout and painting of off-screen sections */
 @supports (content-visibility: auto) {
-    .section:not(.hero):not(.page-banner):not(.achievements-section):not(.publications-section):not(.x-wall) {
+    .section:not(.hero):not(.page-banner):not(.achievements-section):not(.publications-section):not(.x-wall):not(.proof-section):not(.rebel-menu-section):not(.board-section):not(.contact-section):not(.people-section):not(.join-section):not(:where(#about, #impact, #projects, #members, #volunteers, #rotary)) {
         content-visibility: auto;
         contain-intrinsic-size: 1px 750px;
     }
@@ -6809,10 +6814,22 @@ html.racdcp-fast-boot .site-preloader {
         contain-intrinsic-size: 1px 400px;
     }
 
+    /* Keep the homepage creator section eagerly sized so #feedback anchor jumps do not shift */
+    body:has(#feedback) .website-creator-section {
+        content-visibility: visible;
+        contain-intrinsic-size: none;
+    }
+
+    /* Keep homepage people tab grids eagerly sized so #contact / #feedback anchor jumps stay accurate */
+    body:has(#feedback) .people-section .people-display {
+        content-visibility: visible;
+        contain-intrinsic-size: none;
+    }
+
     /* Keep the archive events grid section eagerly sized to prevent scroll-height shifts */
     .section:has(#archiveEventsGrid) {
         content-visibility: visible;
-        contain-intrinsic-size: auto none;
+        contain-intrinsic-size: none;
     }
 }
 
