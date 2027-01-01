@@ -6790,7 +6790,7 @@ html.racdcp-fast-boot .site-preloader {
 
 /* Content visibility: Defer layout and painting of off-screen sections */
 @supports (content-visibility: auto) {
-    .section:not(.hero):not(.page-banner) {
+    .section:not(.hero):not(.page-banner):not(.achievements-section):not(.publications-section):not(.x-wall) {
         content-visibility: auto;
         contain-intrinsic-size: 1px 750px;
     }
@@ -6809,11 +6809,8 @@ html.racdcp-fast-boot .site-preloader {
         contain-intrinsic-size: 1px 400px;
     }
 
-    /* Prevent height jumps & scrollbar shifts on long recognition and archive sections */
-    .section.achievements-section,
-    .section.publications-section,
-    .section:has(#archiveEventsGrid),
-    .section.x-wall {
+    /* Keep the archive events grid section eagerly sized to prevent scroll-height shifts */
+    .section:has(#archiveEventsGrid) {
         content-visibility: visible;
         contain-intrinsic-size: auto none;
     }
